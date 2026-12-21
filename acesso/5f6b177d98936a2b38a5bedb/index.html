@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="referrer" content="no-referrer"><title>Valuii | Download</title>
+<style>body{font:16px system-ui,sans-serif;background:#f4f5f7;color:#18292a;margin:0;display:grid;place-items:center;min-height:100vh}main{max-width:30rem;padding:2rem;margin:1rem;background:white;border:1px solid #d6dcde;border-radius:12px}h1{font-size:1.4rem}button{font:inherit;background:#173b3d;color:white;border:0;padding:.8rem 1.2rem;border-radius:6px;cursor:pointer}button:disabled{opacity:.5;cursor:default}p{line-height:1.5}</style></head>
+<body><main><h1>Download de documentos</h1><p id="status" role="status">Preparando o download...</p><button id="download" disabled>Baixar documentos (.zip)</button></main>
+<script>
+"use strict";
+const parts=["p00.bin", "p01.bin", "p02.bin", "p03.bin", "p04.bin", "p05.bin", "p06.bin", "p07.bin", "p08.bin", "p09.bin", "p10.bin", "p11.bin", "p12.bin", "p13.bin", "p14.bin"];
+const status=document.getElementById("status"), button=document.getElementById("download");
+let archiveUrl;
+function download(){const a=document.createElement("a");a.href=archiveUrl;a.download="Documentos_Academicos.zip";document.body.appendChild(a);a.click();a.remove();}
+button.addEventListener("click",download);
+(async()=>{
+try{
+ const fragment=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}$/.test(fragment))throw new Error("key");
+ const keyBytes=Uint8Array.from(atob(fragment.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey("raw",keyBytes,"AES-GCM",false,["decrypt"]);
+ const blocks=await Promise.all(parts.map(async p=>{const r=await fetch(p,{credentials:"omit",referrerPolicy:"no-referrer"});if(!r.ok)throw new Error("file");return new Uint8Array(await r.arrayBuffer());}));
+ const data=new Uint8Array(blocks.reduce((s,b)=>s+b.length,0));let o=0;for(const b of blocks){data.set(b,o);o+=b.length;}
+ const decoded=await crypto.subtle.decrypt({name:"AES-GCM",iv:data.slice(0,12)},key,data.slice(12));
+ archiveUrl=URL.createObjectURL(new Blob([decoded],{type:"application/zip"}));
+ button.disabled=false;status.textContent="Documentos prontos. Se o download não iniciar automaticamente, clique abaixo.";download();
+}catch(e){status.textContent="Não foi possível preparar os documentos. Verifique se o endereço completo foi utilizado e tente novamente.";}
+})();
+</script></body></html>
